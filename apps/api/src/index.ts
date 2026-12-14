@@ -7,6 +7,7 @@ import { usersRouter } from "./routes/users.js";
 import { choresRouter } from "./routes/chores.js";
 import { completionsRouter } from "./routes/completions.js";
 import { reportsRouter } from "./routes/reports.js";
+import { rewardsRouter } from "./routes/rewards.js";
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use(usersRouter);
 app.use(choresRouter);
 app.use(completionsRouter);
 app.use(reportsRouter);
+app.use(rewardsRouter);
 
 // Optional DB health check (keep this for now)
 app.get("/health/db", async (_req, res, next) => {
