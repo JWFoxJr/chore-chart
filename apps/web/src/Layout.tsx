@@ -63,6 +63,9 @@ export default function Layout() {
             <NavLink to="/rewards" style={linkStyle}>
               Rewards
             </NavLink>
+            <NavLink to="/reports/balance" style={linkStyle}>
+              Points balance
+            </NavLink>
           </nav>
         </aside>
 

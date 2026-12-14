@@ -459,3 +459,49 @@ reportsRouter.get("/reports/streaks", async (req, res, next) => {
     next(err);
   }
 });
+
+reportsRouter.get("/reports/balance", async (_req, res, next) => {
+  try {
+    const now = new Date();
+
+    const users = await prisma.user.findMany({
+      orderBy: {
+        name: "asc",
+      },
+      select: {
+        id: true,
+        name: true,
+        completions: {
+          where: {
+            completedAt: {
+              lte: now,
+            },
+          },
+          select: {
+            pointsAwarded: true,
+          },
+        },
+      },
+    });
+
+    const report = [];
+
+    for (const user of users) {
+      let availablePoints = 0;
+
+      for (const completion of user.completions) {
+        availablePoints = availablePoints + completion.pointsAwarded;
+      }
+
+      report.push({
+        userId: user.id,
+        name: user.name,
+        availablePoints,
+      });
+    }
+
+    res.json(report);
+  } catch (err) {
+    next(err);
+  }
+});
