@@ -60,6 +60,9 @@ export default function Layout() {
             <NavLink to="/reports/streaks" style={linkStyle}>
               Streaks
             </NavLink>
+            <NavLink to="/rewards" style={linkStyle}>
+              Rewards
+            </NavLink>
           </nav>
         </aside>
 
