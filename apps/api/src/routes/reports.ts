@@ -481,6 +481,11 @@ reportsRouter.get("/reports/balance", async (_req, res, next) => {
             pointsAwarded: true,
           },
         },
+        redemptions: {
+          select: {
+            pointsSpent: true,
+          },
+        },
       },
     });
 
@@ -491,6 +496,10 @@ reportsRouter.get("/reports/balance", async (_req, res, next) => {
 
       for (const completion of user.completions) {
         availablePoints = availablePoints + completion.pointsAwarded;
+      }
+
+      for (const redemption of user.redemptions) {
+        availablePoints = availablePoints - redemption.pointsSpent;
       }
 
       report.push({
