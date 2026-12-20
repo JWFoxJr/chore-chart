@@ -3,6 +3,45 @@ import { prisma } from "../db/prisma.js";
 
 export const redemptionsRouter = Router();
 
+redemptionsRouter.get("/redemptions", async (_req, res, next) => {
+  try {
+    const redemptions = await prisma.rewardRedemption.findMany({
+      orderBy: [{ redeemedAt: "desc" }, { id: "desc" }],
+      select: {
+        id: true,
+        pointsSpent: true,
+        redeemedAt: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        reward: {
+          select: {
+            id: true,
+            title: true,
+          },
+        },
+      },
+    });
+
+    const history = redemptions.map((redemption) => ({
+      id: redemption.id,
+      userId: redemption.user.id,
+      userName: redemption.user.name,
+      rewardId: redemption.reward.id,
+      rewardTitle: redemption.reward.title,
+      pointsSpent: redemption.pointsSpent,
+      redeemedAt: redemption.redeemedAt,
+    }));
+
+    res.json(history);
+  } catch (err) {
+    next(err);
+  }
+});
+
 redemptionsRouter.post("/redemptions", async (req, res, next) => {
   const body: unknown = req.body;
 
