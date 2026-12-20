@@ -10,6 +10,7 @@ import StreaksPage from "./pages/StreaksPage.tsx";
 import RewardsPage from "./pages/RewardsPage.tsx";
 import PointsBalancePage from "./pages/PointsBalancePage.tsx";
 import RedeemRewardsPage from "./pages/RedeemRewardsPage.tsx";
+import RedemptionHistoryPage from "./pages/RedemptionHistoryPage.tsx";
 
 export default function App() {
   return (
@@ -28,6 +29,7 @@ export default function App() {
           <Route path="/rewards" element={<RewardsPage />} />
           <Route path="/reports/balance" element={<PointsBalancePage />} />
           <Route path="/redeem" element={<RedeemRewardsPage />} />
+          <Route path="/redemptions" element={<RedemptionHistoryPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

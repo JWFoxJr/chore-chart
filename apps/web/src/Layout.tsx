@@ -69,6 +69,9 @@ export default function Layout() {
             <NavLink to="/redeem" style={linkStyle}>
               Redeem Rewards
             </NavLink>
+            <NavLink to="/redemptions" style={linkStyle}>
+              Redemption History
+            </NavLink>
           </nav>
         </aside>
 
