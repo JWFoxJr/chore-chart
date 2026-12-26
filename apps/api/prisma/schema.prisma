@@ -39,7 +39,31 @@ model Chore {
 
   completions ChoreCompletion[]
 
+  schedules ChoreSchedule[]
+
   @@index([active])
+}
+
+model ChoreSchedule {
+  id      String @id @default(cuid())
+  choreId String
+
+  sunday    Boolean @default(false)
+  monday    Boolean @default(false)
+  tuesday   Boolean @default(false)
+  wednesday Boolean @default(false)
+  thursday  Boolean @default(false)
+  friday    Boolean @default(false)
+  saturday  Boolean @default(false)
+
+  active Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chore Chore @relation(fields: [choreId], references: [id], onDelete: Restrict)
+
+  @@index([choreId, active])
 }
 
 model ChoreCompletion {

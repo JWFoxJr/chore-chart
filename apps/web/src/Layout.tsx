@@ -72,6 +72,9 @@ export default function Layout() {
             <NavLink to="/redemptions" style={linkStyle}>
               Redemption History
             </NavLink>
+            <NavLink to="/schedules" style={linkStyle}>
+              Chore Schedules
+            </NavLink>
           </nav>
         </aside>
 

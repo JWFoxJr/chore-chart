@@ -2,6 +2,32 @@ import { useEffect, useMemo, useState } from "react";
 
 type SummaryDay = { date: string; count: number };
 type SummaryResponse = { from: string; to: string; days: SummaryDay[] };
+type ChoreSchedule = {
+  id: string;
+  choreId: string;
+  sunday: boolean;
+  monday: boolean;
+  tuesday: boolean;
+  wednesday: boolean;
+  thursday: boolean;
+  friday: boolean;
+  saturday: boolean;
+  active: boolean;
+  chore: {
+    title: string;
+    active: boolean;
+  };
+};
+
+const weekdays = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+] as const;
 
 // Matches your API router paths
 const API_BASE = "http://localhost:8787";
@@ -58,6 +84,8 @@ export default function CalendarMonthView() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [expectedCounts, setExpectedCounts] = useState<number[] | null>(null);
+  const [scheduleError, setScheduleError] = useState("");
 
   // Modal state
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
@@ -75,6 +103,48 @@ export default function CalendarMonthView() {
     }
     return out;
   }, [gridStart, gridEnd]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadSchedules() {
+      try {
+        const response = await fetch(`${API_BASE}/schedules`);
+
+        if (!response.ok) {
+          throw new Error("Could not load schedules");
+        }
+
+        const schedules = (await response.json()) as ChoreSchedule[];
+
+        const counts = weekdays.map((day) => {
+          const ids = new Set<string>();
+
+          for (const schedule of schedules) {
+            if (schedule.active && schedule.chore.active && schedule[day]) {
+              ids.add(schedule.choreId);
+            }
+          }
+
+          return ids.size;
+        });
+
+        if (!cancelled) {
+          setExpectedCounts(counts);
+        }
+      } catch {
+        if (!cancelled) {
+          setScheduleError("Could not load schedules");
+        }
+      }
+    }
+
+    void loadSchedules();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const from = toYMD(gridStart);
@@ -181,7 +251,6 @@ export default function CalendarMonthView() {
           <button onClick={goNext}>Next</button>
         </div>
       </div>
-
       <div style={{ marginTop: 8, minHeight: 24 }}>
         {loading ? <span>Loading…</span> : null}
         {error ? <span style={{ color: "crimson" }}>{error}</span> : null}
@@ -191,7 +260,7 @@ export default function CalendarMonthView() {
           </span>
         ) : null}
       </div>
-
+      {scheduleError && <p role="alert">{scheduleError}</p>}
       <div
         style={{
           display: "grid",
@@ -211,7 +280,7 @@ export default function CalendarMonthView() {
           const inMonth = d.getMonth() === month.getMonth();
           const isToday = key === todayKey;
           const count = countsByDate[key] ?? 0;
-
+          const expected = expectedCounts?.[d.getDay()];
           const alpha = heatAlpha(count);
 
           return (
@@ -257,11 +326,13 @@ export default function CalendarMonthView() {
               <div style={{ marginTop: 10, opacity: 0.75, fontSize: 12 }}>
                 {count > 0 ? "Activity" : "No activity"}
               </div>
+              {expected !== undefined && (
+                <div style={{ fontSize: 12 }}>Expected: {expected}</div>
+              )}
             </button>
           );
         })}
       </div>
-
       {/* Modal */}
       {selectedDate ? (
         <div
