@@ -75,6 +75,9 @@ export default function Layout() {
             <NavLink to="/schedules" style={linkStyle}>
               Chore Schedules
             </NavLink>
+            <NavLink to="/reports/overdue" style={linkStyle}>
+              Overdue Chores
+            </NavLink>
           </nav>
         </aside>
 

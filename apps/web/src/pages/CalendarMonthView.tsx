@@ -5,6 +5,10 @@ type SummaryResponse = { from: string; to: string; days: SummaryDay[] };
 type ChoreSchedule = {
   id: string;
   choreId: string;
+  userId: string | null;
+  user: {
+    active: boolean;
+  } | null;
   sunday: boolean;
   monday: boolean;
   tuesday: boolean;
@@ -121,9 +125,15 @@ export default function CalendarMonthView() {
           const ids = new Set<string>();
 
           for (const schedule of schedules) {
-            if (schedule.active && schedule.chore.active && schedule[day]) {
-              ids.add(schedule.choreId);
+            if (!schedule.active || !schedule.chore.active || !schedule[day]) {
+              continue;
             }
+
+            if (schedule.userId !== null && !schedule.user?.active) {
+              continue;
+            }
+
+            ids.add(JSON.stringify([schedule.choreId, schedule.userId]));
           }
 
           return ids.size;

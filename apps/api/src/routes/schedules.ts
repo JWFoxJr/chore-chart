@@ -20,6 +20,7 @@ schedulesRouter.get("/schedules", async (_req, res, next) => {
       select: {
         id: true,
         choreId: true,
+        userId: true,
         sunday: true,
         monday: true,
         tuesday: true,
@@ -28,6 +29,12 @@ schedulesRouter.get("/schedules", async (_req, res, next) => {
         friday: true,
         saturday: true,
         active: true,
+        user: {
+          select: {
+            name: true,
+            active: true,
+          },
+        },
         chore: {
           select: {
             title: true,
@@ -59,6 +66,17 @@ schedulesRouter.post("/schedules", async (req, res, next) => {
   if (typeof choreId !== "string" || choreId.trim().length === 0) {
     return res.status(400).json({
       error: "choreId is required",
+    });
+  }
+
+  const userId = data.userId ?? null;
+
+  if (
+    userId !== null &&
+    (typeof userId !== "string" || userId.trim().length === 0)
+  ) {
+    return res.status(400).json({
+      error: "userId must be a non-empty string or null",
     });
   }
 
@@ -97,9 +115,25 @@ schedulesRouter.post("/schedules", async (req, res, next) => {
       });
     }
 
+    if (userId !== null) {
+      const user = await prisma.user.findUnique({
+        where: { id: userId },
+        select: { active: true },
+      });
+
+      if (user === null) {
+        return res.status(404).json({ error: "user not found" });
+      }
+
+      if (!user.active) {
+        return res.status(400).json({ error: "user is inactive" });
+      }
+    }
+
     const schedule = await prisma.choreSchedule.create({
       data: {
         choreId: chore.id,
+        userId,
         sunday: data.sunday === true,
         monday: data.monday === true,
         tuesday: data.tuesday === true,
@@ -111,6 +145,7 @@ schedulesRouter.post("/schedules", async (req, res, next) => {
       select: {
         id: true,
         choreId: true,
+        userId: true,
         sunday: true,
         monday: true,
         tuesday: true,
@@ -119,6 +154,12 @@ schedulesRouter.post("/schedules", async (req, res, next) => {
         friday: true,
         saturday: true,
         active: true,
+        user: {
+          select: {
+            name: true,
+            active: true,
+          },
+        },
         chore: {
           select: {
             title: true,
@@ -148,6 +189,7 @@ schedulesRouter.patch("/schedules/:id", async (req, res, next) => {
 
   const changes: Partial<Record<(typeof weekdays)[number], boolean>> & {
     active?: boolean;
+    userId?: string | null;
   } = {};
 
   for (const day of weekdays) {
@@ -172,6 +214,21 @@ schedulesRouter.patch("/schedules/:id", async (req, res, next) => {
     }
 
     changes.active = data.active;
+  }
+
+  if (data.userId !== undefined) {
+    const userId = data.userId;
+
+    if (
+      userId !== null &&
+      (typeof userId !== "string" || userId.trim().length === 0)
+    ) {
+      return res.status(400).json({
+        error: "userId must be a non-empty string or null",
+      });
+    }
+
+    changes.userId = userId;
   }
 
   if (Object.keys(changes).length === 0) {
@@ -202,10 +259,37 @@ schedulesRouter.patch("/schedules/:id", async (req, res, next) => {
         };
       }
 
+      if (typeof changes.userId === "string") {
+        const user = await tx.user.findUnique({
+          where: { id: changes.userId },
+          select: { active: true },
+        });
+
+        if (user === null) {
+          return {
+            status: 404,
+            data: { error: "user not found" },
+          };
+        }
+
+        if (!user.active) {
+          return {
+            status: 400,
+            data: { error: "user is inactive" },
+          };
+        }
+      }
+
       const updated = await tx.choreSchedule.update({
         where: { id },
         data: changes,
         include: {
+          user: {
+            select: {
+              name: true,
+              active: true,
+            },
+          },
           chore: {
             select: {
               title: true,
