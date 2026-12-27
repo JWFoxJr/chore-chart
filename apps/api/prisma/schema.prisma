@@ -23,6 +23,7 @@ model User {
 
   completions ChoreCompletion[]
   redemptions RewardRedemption[]
+  schedules   ChoreSchedule[]
 
   @@index([active])
 }
@@ -45,8 +46,9 @@ model Chore {
 }
 
 model ChoreSchedule {
-  id      String @id @default(cuid())
+  id      String  @id @default(cuid())
   choreId String
+  userId  String?
 
   sunday    Boolean @default(false)
   monday    Boolean @default(false)
@@ -62,6 +64,8 @@ model ChoreSchedule {
   updatedAt DateTime @updatedAt
 
   chore Chore @relation(fields: [choreId], references: [id], onDelete: Restrict)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([choreId, active])
 }

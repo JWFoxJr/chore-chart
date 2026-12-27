@@ -514,3 +514,106 @@ reportsRouter.get("/reports/balance", async (_req, res, next) => {
     next(err);
   }
 });
+
+const weekdays = [
+  "sunday",
+  "monday",
+  "tuesday",
+  "wednesday",
+  "thursday",
+  "friday",
+  "saturday",
+] as const;
+
+reportsRouter.get("/reports/overdue", async (req, res, next) => {
+  const date = req.query.date;
+
+  if (typeof date !== "string" || !isValidDate(date)) {
+    return res.status(400).json({
+      error: "date must be a valid YYYY-MM-DD date",
+    });
+  }
+
+  const start = new Date(`${date}T00:00:00`);
+  const end = new Date(start);
+
+  end.setHours(24, 0, 0, 0);
+
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const dayHasEnded = end <= new Date();
+
+  const weekday = weekdays[start.getDay()];
+
+  if (weekday === undefined) {
+    return res.status(400).json({ error: "Invalid weekday" });
+  }
+
+  if (!dayHasEnded) {
+    return res.json({
+      date,
+      timeZone,
+      dayHasEnded,
+      weekday,
+      overdue: [],
+    });
+  }
+
+  try {
+    const expected = await prisma.choreSchedule.findMany({
+      where: {
+        active: true,
+        [weekday]: true,
+        createdAt: { lt: end },
+        user: {
+          is: { active: true },
+        },
+        chore: {
+          is: { active: true },
+        },
+      },
+      distinct: ["userId", "choreId"],
+      select: {
+        userId: true,
+        choreId: true,
+        user: {
+          select: { name: true },
+        },
+        chore: {
+          select: { title: true },
+        },
+      },
+    });
+
+    const completions = await prisma.choreCompletion.findMany({
+      where: {
+        completedAt: {
+          gte: start,
+          lt: end,
+        },
+      },
+      select: {
+        userId: true,
+        choreId: true,
+      },
+    });
+
+    const outstanding = expected.filter(
+      (assignment) =>
+        !completions.some(
+          (completion) =>
+            completion.userId === assignment.userId &&
+            completion.choreId === assignment.choreId,
+        ),
+    );
+
+    res.json({
+      date,
+      timeZone,
+      dayHasEnded,
+      weekday,
+      overdue: outstanding,
+    });
+  } catch (err) {
+    next(err);
+  }
+});

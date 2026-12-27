@@ -5,9 +5,20 @@ type ChoreOption = {
   title: string;
 };
 
+type UserOption = {
+  id: string;
+  name: string;
+  active: boolean;
+};
+
 type ChoreSchedule = {
   id: string;
   choreId: string;
+  userId: string | null;
+  user: {
+    name: string;
+    active: boolean;
+  } | null;
   sunday: boolean;
   monday: boolean;
   tuesday: boolean;
@@ -54,6 +65,42 @@ export default function SchedulesPage() {
   const [saveMessage, setSaveMessage] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [users, setUsers] = useState<UserOption[] | null>(null);
+  const [userId, setUserId] = useState("");
+  const [usersError, setUsersError] = useState("");
+
+  const originalUserId =
+    schedules?.find((s) => s.id === editingId)?.userId ?? "";
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUsers() {
+      try {
+        const response = await fetch("http://localhost:8787/users");
+
+        if (!response.ok) {
+          throw new Error("Could not load users");
+        }
+
+        const data = (await response.json()) as UserOption[];
+
+        if (!cancelled) {
+          setUsers(data);
+        }
+      } catch {
+        if (!cancelled) {
+          setUsersError("Could not load users");
+        }
+      }
+    }
+
+    void loadUsers();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,6 +189,7 @@ export default function SchedulesPage() {
   function startEditing(schedule: ChoreSchedule) {
     setEditingId(schedule.id);
     setChoreId(schedule.choreId);
+    setUserId(schedule.userId ?? "");
     setSelectedDays(weekdays.filter((day) => schedule[day]));
     setSaveError("");
     setSaveMessage("");
@@ -150,6 +198,7 @@ export default function SchedulesPage() {
   function cancelEditing() {
     setEditingId(null);
     setChoreId("");
+    setUserId("");
     setSelectedDays([]);
     setSaveError("");
     setSaveMessage("");
@@ -178,7 +227,11 @@ export default function SchedulesPage() {
       const response = await fetch(url, {
         method: creating ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(creating ? { choreId, ...days } : days),
+        body: JSON.stringify({
+          ...(creating ? { choreId } : {}),
+          ...days,
+          userId: userId === originalUserId ? undefined : userId || null,
+        }),
       });
 
       if (!response.ok) {
@@ -198,6 +251,7 @@ export default function SchedulesPage() {
       }
 
       setChoreId("");
+      setUserId("");
       setSelectedDays([]);
       setEditingId(null);
       setSaveMessage(creating ? "Schedule created." : "Schedule updated.");
@@ -294,6 +348,30 @@ export default function SchedulesPage() {
             </select>
           </label>
         )}
+        {usersError ? (
+          <p role="alert">{usersError}</p>
+        ) : users === null ? (
+          <p>Loading users...</p>
+        ) : (
+          <label>
+            Assigned to:{" "}
+            <select
+              value={userId}
+              disabled={saving}
+              onChange={(event) => setUserId(event.target.value)}
+            >
+              <option value="">Unassigned</option>
+              {users
+                .filter((user) => user.active || user.id === userId)
+                .map((user) => (
+                  <option key={user.id} value={user.id} disabled={!user.active}>
+                    {user.name}
+                    {!user.active && " (inactive)"}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         <fieldset disabled={saving}>
           <legend>Days of the week</legend>
           {weekdays.map((day) => (
@@ -345,6 +423,7 @@ export default function SchedulesPage() {
             <thead>
               <tr>
                 <th scope="col">Chore</th>
+                <th scope="col">Assigned to</th>
                 <th scope="col">Days</th>
                 <th scope="col">Schedule status</th>
                 <th scope="col">Chore status</th>
@@ -355,6 +434,7 @@ export default function SchedulesPage() {
               {schedules.map((schedule) => (
                 <tr key={schedule.id}>
                   <td>{schedule.chore.title}</td>
+                  <td>{schedule.user?.name ?? "Unassigned"}</td>
                   <td>{formatDays(schedule)}</td>
                   <td>{schedule.active ? "Active" : "Inactive"}</td>
                   <td>{schedule.chore.active ? "Active" : "Inactive"}</td>
